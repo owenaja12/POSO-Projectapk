@@ -1,0 +1,19 @@
+{
+  "name": "owen-pos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OWEN POS Android application powered by Capacitor",
+  "scripts": {
+    "android:add": "cap add android",
+    "android:sync": "cap sync android",
+    "android:open": "cap open android",
+    "android:run": "cap run android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0"
+  }
+}
