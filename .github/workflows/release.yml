@@ -18,12 +18,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: 'npm'
 
       - name: Install Java
         uses: actions/setup-java@v4
@@ -31,15 +32,24 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Install npm dependencies
-        run: npm ci || npm install
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Add Android platform if not initialized
+      - name: Verify project structure
         run: |
-          if [ ! -f android/gradlew ]; then
-            rm -rf android
-            npx cap add android
+          if [ ! -f www/index.html ]; then
+            echo "ERROR: Folder www/ tidak ditemukan di root repository!"
+            ls -la
+            exit 1
           fi
+
+      - name: Install npm dependencies
+        run: npm install
+
+      - name: Add Android platform
+        run: |
+          rm -rf android Android
+          npx cap add android
 
       - name: Sync Capacitor
         run: npx cap sync android
@@ -48,12 +58,12 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --stacktrace
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: POSO-debug.apk
+          name: owen-pos-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
