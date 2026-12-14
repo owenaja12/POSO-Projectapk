@@ -6,7 +6,7 @@ The web application is organized cleanly under `www/` (`index.html`, `css/style.
 ## Project structure
 
 ```text
-owen-pos/
+POSO-Projectapk/
 ├── android/                  # Proyek Android Capacitor
 ├── www/                      # Aplikasi HTML/CSS/JS
 │   ├── index.html
