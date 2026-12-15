@@ -47,3 +47,25 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .stat div{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}
 .stat b{display:block;font-size:20px;font-weight:600}
 .err{color:var(--bad);font-size:14px;min-height:18px}
+/* Tambahkan di baris paling bawah style.css */
+#print-area { display: none; }
+
+@media print {
+  body > *:not(#print-area) { display: none !important; }
+  #print-area {
+    display: block !important;
+    width: 100%;
+    max-width: 58mm; /* Pas untuk kertas thermal 58mm, tetap rapi di 80mm */
+    margin: 0;
+    padding: 0;
+    font-family: monospace;
+    font-size: 12px;
+    line-height: 1.35;
+    color: #000;
+    background: #fff;
+  }
+  .st-c { text-align: center; }
+  .st-b { font-weight: bold; }
+  .st-line { border-top: 1px dashed #000; margin: 6px 0; }
+  .st-row { display: flex; justify-content: space-between; gap: 6px; }
+}
