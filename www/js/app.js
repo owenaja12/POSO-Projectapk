@@ -19,7 +19,7 @@ async function init(){
 }
 const $=id=>document.getElementById(id);
 const rp=n=>'Rp'+Number(n).toLocaleString('id-ID');
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&','<':'<','>':'>','"':'"',"'":'''}[c]));
+const esc=s=>String(s).replace(/[\x26<>"']/g,c=>({'\x26':'\x26amp;','<':'\x26lt;','>':'\x26gt;','"':'\x26quot;',"'":'\x26#39;'}[c]));
 const dkey=t=>new Date(t).toLocaleDateString('sv');
 let tab='kasir',q='',cat='',CS=[],method='Tunai',vd=null,msg='',cart={},dType='rp',dVal='',paid='',sheet=null,last=null,edit=null,del=null,openId=null,rd=dkey(Date.now());
 const P=id=>S.products.find(p=>p.id===id);
