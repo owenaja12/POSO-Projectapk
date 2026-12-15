@@ -13,7 +13,20 @@
 <div id="bar"></div>
 <div id="sheet" hidden></div>
 <nav class="nav" id="nav"></nav>
+<script>
+(function(){
+  function show(t){var v=document.getElementById('v');if(v)v.innerHTML='<pre style="margin:16px;padding:12px;white-space:pre-wrap;word-break:break-word;border:1px solid #c55;border-radius:10px;color:#fbb">'+String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</pre>'}
+  window.addEventListener('error',function(e){
+    var t=e.target;
+    if(t&&t!==window&&t.src){show('Gagal memuat file: '+t.src.split('/').slice(-2).join('/')+'\nPastikan file itu ada di folder www/js dan namanya benar.');return}
+    var n=document.getElementById('nav');
+    if(n&&n.children.length)return;
+    show('Terjadi error saat aplikasi dibuka:\n'+e.message+'\n('+String(e.filename||'').split('/').pop()+':'+e.lineno+')\n\nBiasanya file JavaScript terpotong saat diunggah. Unggah ulang file app.js dan struk.js.');
+  },true);
+})();
+</script>
 <script src="js/app.js"></script>
+<script src="js/struk.js"></script>
 <div id="print-area"></div>
   
 </body>
