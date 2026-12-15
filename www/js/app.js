@@ -45,7 +45,7 @@ const $=id=>document.getElementById(id);
 const rp=n=>'Rp'+Number(n).toLocaleString('id-ID');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dkey=t=>new Date(t).toLocaleDateString('sv');
-let tab='kasir',q='',cat='',CS=[],method='Tunai',vd=null,msg='',cart={},dType='rp',dVal='',paid='',sheet=null,last=null,edit=null,del=null,open=null,rd=dkey(Date.now()),tempImg='';
+let tab='kasir',q='',cat='',CS=[],method='Tunai',vd=null,msg='',cart={},dType='rp',dVal='',paid='',sheet=null,last=null,edit=null,del=null,open=null,rd=dkey(Date.now()),tempImg='',cancelConfirm=false;
 
 const P=id=>S.products.find(p=>p.id===id);
 const items=()=>Object.keys(cart).filter(P).map(id=>({id,code:P(id).code||P(id).barcode||'-',name:P(id).name,price:P(id).price,qty:cart[id]}));
@@ -53,8 +53,12 @@ const sub=()=>items().reduce((a,i)=>a+i.price*i.qty,0);
 const dAmt=()=>{const s=sub(),v=+dVal||0;return Math.max(0,Math.min(s,dType==='pct'?Math.round(s*v/100):v))};
 const total=()=>sub()-dAmt();
 
-function add(id){const p=P(id),n=(cart[id]||0)+1;if(p.stock!=null&&n>p.stock)return;cart[id]=n;drawGrid();bar()}
-function chg(id,d){const p=P(id),n=(cart[id]||0)+d;if(n<=0)delete cart[id];else if(p.stock==null||n<=p.stock)cart[id]=n;drawGrid();bar();drawSheet()}
+function add(id){const p=P(id),n=(cart[id]||0)+1;if(p.stock!=null&&n>p.stock)return;cart[id]=n;cancelConfirm=false;drawGrid();bar()}
+function chg(id,d){const p=P(id),n=(cart[id]||0)+d;if(n<=0)delete cart[id];else if(p.stock==null||n<=p.stock)cart[id]=n;if(!Object.keys(cart).length)sheet=null;drawGrid();bar();drawSheet()}
+function cancelCart(){
+  if(!cancelConfirm){cancelConfirm=true;bar();drawSheet();return}
+  cart={};dVal='';paid='';cancelConfirm=false;sheet=null;drawGrid();bar();drawSheet();
+}
 
 let lsh=null,lastScan=0,stream=null,camOn=false;
 const SH=()=>S.shifts.find(h=>!h.closed_at);
@@ -118,7 +122,7 @@ function render(){
   else drawLainnya();
   bar();drawSheet();
 }
-function go(t){tab=t;del=null;edit=null;render();window.scrollTo(0,0)}
+function go(t){tab=t;del=null;edit=null;cancelConfirm=false;render();window.scrollTo(0,0)}
 
 function drawGrid(){
   const g=$('grid');if(!g)return;
@@ -131,13 +135,19 @@ function drawGrid(){
   g.innerHTML=l.length?l.map(p=>{
     const n=cart[p.id]||0,out=p.stock===0,kd=p.code||p.barcode||'';
     const foto=p.img?`<img src="${p.img}" style="width:100%;height:70px;object-fit:cover;border-radius:6px;margin-bottom:6px">`:'';
-    return `<button class="p" ${out?'disabled':''} onclick="add('${p.id}')">${n?`<span class="bd">${n}</span>`:''}${foto}${kd?`<small class="mut" style="font-size:11px">[${esc(kd)}]</small>`:''}<b>${esc(p.name)}</b><span class="pr">${rp(p.price)}</span><span class="mut">${out?'Habis':p.stock==null?'Stok bebas':'Stok '+p.stock}</span></button>`;
+    const maxStock=p.stock!=null&&n>=p.stock;
+    const qtyCtrl=n?`<div onclick="event.stopPropagation()" style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;width:100%;background:rgba(0,0,0,.06);padding:4px;border-radius:8px"><button type="button" class="sm" style="min-width:30px;padding:4px 8px;font-weight:bold" onclick="chg('${p.id}',-1)">-</button><b style="font-size:14px">${n}</b><button type="button" class="sm" style="min-width:30px;padding:4px 8px;font-weight:bold" ${maxStock?'disabled':''} onclick="chg('${p.id}',1)">+</button></div>`:'';
+    return `<div class="p" role="button" tabindex="0" style="${out?'opacity:.5;pointer-events:none':''}" onclick="${out?'':`add('${p.id}')`}">${n?`<span class="bd">${n}</span>`:''}${foto}${kd?`<small class="mut" style="font-size:11px">[${esc(kd)}]</small>`:''}<b>${esc(p.name)}</b><span class="pr">${rp(p.price)}</span><span class="mut">${out?'Habis':p.stock==null?'Stok bebas':'Stok '+p.stock}</span>${qtyCtrl}</div>`;
   }).join(''):`<p class="mut" style="grid-column:1/-1">${S.products.length?'Tidak ada produk yang cocok.':'Belum ada produk. Tambahkan di tab Produk.'}</p>`;
 }
 
 function bar(){
   const b=$('bar'),its=items(),n=its.reduce((a,i)=>a+i.qty,0);
-  b.innerHTML=tab==='kasir'&&n&&!sheet?`<button onclick="sheet='cart';drawSheet()"><span>${n} item</span><span>Bayar ${rp(total())}</span></button>`:'';
+  if(tab==='kasir'&&n&&!sheet){
+    b.innerHTML=`<div style="display:flex;gap:8px;width:100%"><button type="button" style="background:#d9534f;color:#fff;width:auto;padding:0 14px;flex-shrink:0" onclick="cancelCart()">${cancelConfirm?'Yakin Batal?':'Batal'}</button><button type="button" style="flex:1" onclick="cancelConfirm=false;sheet='cart';drawSheet()"><span>${n} item</span><span>Bayar ${rp(total())}</span></button></div>`;
+  } else {
+    b.innerHTML='';
+  }
 }
 
 /* ==================== KOMPRES FOTO & MANAJEMEN PRODUK ==================== */
@@ -236,7 +246,7 @@ function pay(){
   save();
   const s={id:uid(),at:Date.now(),shift:SH()?SH().id:null,cashier:SH()?SH().cashier:'Kasir',items:its,sub:sub(),disc:dAmt(),total:tot,method,paid:pd,change:Math.max(0,pd-tot)};
   S.sales.push(s);putSale(s);
-  last=s;cart={};dVal='';paid='';sheet='done';render();
+  last=s;cart={};dVal='';paid='';cancelConfirm=false;sheet='done';render();
 }
 
 function drawSheet(){
@@ -248,8 +258,8 @@ function drawSheet(){
   }
   if(sheet==='cart'){
     const its=items(),tot=total(),chgAmt=Math.max(0,(+paid||0)-tot);
-    sh.innerHTML=`<div class="ov" onclick="sheet=null;render()"></div><div class="sh">
-      <div class="tl"><h3>Keranjang</h3><button class="sm" onclick="sheet=null;render()">Tutup</button></div>
+    sh.innerHTML=`<div class="ov" onclick="cancelConfirm=false;sheet=null;render()"></div><div class="sh">
+      <div class="tl"><h3>Keranjang</h3><div style="display:flex;gap:6px"><button class="sm" style="background:#d9534f;color:#fff" onclick="cancelCart()">${cancelConfirm?'Yakin Batalkan?':'Batal Beli'}</button><button class="sm" onclick="cancelConfirm=false;sheet=null;render()">Tutup</button></div></div>
       <div class="f">${its.map(i=>`<div class="tl"><div><b>${esc(i.name)}</b><br><small class="mut">${rp(i.price)}</small></div><div style="display:flex;gap:8px;align-items:center"><button class="sm" onclick="chg('${i.id}',-1)">-</button><b>${i.qty}</b><button class="sm" onclick="chg('${i.id}',1)">+</button></div></div>`).join('')}</div>
       <hr>
       <div class="tl"><span class="mut">Subtotal</span><span>${rp(sub())}</span></div>
