@@ -93,20 +93,46 @@ function scan(code,cam){
 }
 
 async function openCam(){
-  if(!('BarcodeDetector' in window)){$('sm').textContent='Browser ini belum mendukung scan kamera. Ketik kode produk lalu tekan Enter.';return}
-  sheet='cam';drawSheet();
   try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
-    const v=$('cv');v.srcObject=stream;await v.play();
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+      $('sm').textContent='Kamera tidak didukung di perangkat ini.';
+      return;
+    }
+    if(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Camera){
+      const perm=await Capacitor.Plugins.Camera.requestPermissions({permissions:['camera']});
+      if(perm.camera!=='granted'&&perm.camera!=='limited'){
+        $('sm').textContent='Izin kamera ditolak. Aktifkan di Pengaturan HP.';
+        return;
+      }
+    }
+    if(!('BarcodeDetector' in window)){
+      $('sm').textContent='Scan barcode otomatis belum didukung WebView HP ini. Ketik kode produk lalu tekan Enter.';
+      return;
+    }
+    sheet='cam';drawSheet();
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+    const v=$('cv');
+    if(!v)return;
+    v.srcObject=stream;
+    await v.play();
     const det=new BarcodeDetector();camOn=true;
     (async function loop(){
       if(!camOn)return;
-      try{const r=await det.detect(v);if(r.length&&Date.now()-lastScan>1500){lastScan=Date.now();scan(r[0].rawValue,true)}}catch(e){}
-      setTimeout(loop,300);
+      try{
+        if(v.readyState>=2){
+          const r=await det.detect(v);
+          if(r.length&&Date.now()-lastScan>1500){lastScan=Date.now();scan(r[0].rawValue,true)}
+        }
+      }catch(e){}
+      if(camOn)setTimeout(loop,350);
     })();
-  }catch(e){const c=$('cerr');if(c)c.textContent='Kamera tidak bisa dibuka. Izinkan akses kamera di aplikasi.'}
+  }catch(e){
+    stopCam();
+    const c=$('cerr')||$('sm');
+    if(c)c.textContent='Kamera tidak bisa dibuka ('+(e.message||'izin kamera belum aktif')+').';
+  }
 }
-function stopCam(){camOn=false;if(stream){stream.getTracks().forEach(x=>x.stop());stream=null}}
+function stopCam(){camOn=false;if(stream){try{stream.getTracks().forEach(x=>x.stop())}catch(e){}stream=null}}
 
 function render(){
   $('nav').innerHTML=[['kasir','Kasir'],['produk','Produk'],['riwayat','Riwayat'],['laporan','Laporan'],['lainnya','Lainnya']].map(t=>`<button class="${tab===t[0]?'on':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('');
@@ -141,10 +167,20 @@ function drawGrid(){
   }).join(''):`<p class="mut" style="grid-column:1/-1">${S.products.length?'Tidak ada produk yang cocok.':'Belum ada produk. Tambahkan di tab Produk.'}</p>`;
 }
 
+function openCartSheet(){
+  cancelConfirm=false;
+  sheet='cart';
+  bar();
+  drawSheet();
+}
+
 function bar(){
-  const b=$('bar'),its=items(),n=its.reduce((a,i)=>a+i.qty,0);
+  const b=$('bar');if(!b)return;
+  const its=items(),n=its.reduce((a,i)=>a+i.qty,0);
   if(tab==='kasir'&&n&&!sheet){
-    b.innerHTML=`<div style="display:flex;gap:8px;width:100%"><button type="button" style="background:#d9534f;color:#fff;width:auto;padding:0 14px;flex-shrink:0" onclick="cancelCart()">${cancelConfirm?'Yakin Batal?':'Batal'}</button><button type="button" style="flex:1" onclick="cancelConfirm=false;sheet='cart';drawSheet()"><span>${n} item</span><span>Bayar ${rp(total())}</span></button></div>`;
+    b.style.zIndex='40';
+    b.style.pointerEvents='auto';
+    b.innerHTML=`<div style="display:flex;gap:8px;width:100%;align-items:stretch"><button type="button" style="background:#d9534f;color:#fff;width:auto;min-width:84px;padding:12px 14px;border-radius:10px;border:none;font-weight:bold;flex-shrink:0" onclick="cancelCart()">${cancelConfirm?'Yakin?':'Batal'}</button><button type="button" style="flex:1;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-radius:10px;font-weight:bold" onclick="openCartSheet()"><span>${n} item</span><span>Bayar ${rp(total())}</span></button></div>`;
   } else {
     b.innerHTML='';
   }
@@ -208,7 +244,7 @@ function drawProduk(){
     v.innerHTML=`<h1>${edit==='new'?'Tambah Produk':'Edit Produk'}</h1>
     <div class="box"><div class="f">
       <label class="mut">Foto Produk (Opsional)</label>
-      <input type="file" accept="image/*" capture="environment" onchange="handleFotoProduk(this)">
+      <input type="file" accept="image/*" onchange="handleFotoProduk(this)">
       <div id="p_prev">${tempImg?`<img src="${tempImg}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;margin-top:6px">`:''}</div>
       <input id="p_code" placeholder="Kode Produk / Barcode (contoh: BRG001)" value="${esc(p.code||p.barcode||'')}">
       <input id="p_name" placeholder="Nama produk" value="${esc(p.name)}">
@@ -250,10 +286,10 @@ function pay(){
 }
 
 function drawSheet(){
-  const sh=$('sheet');if(!sh)return;
+  const sh=$('sheet')||$('sh');if(!sh)return;
   if(!sheet){sh.innerHTML='';return}
   if(sheet==='cam'){
-    sh.innerHTML=`<div class="ov" onclick="stopCam();sheet=null;drawSheet()"></div><div class="sh"><h3>Scan Barcode</h3><video id="cv" style="width:100%;border-radius:8px;background:#000" playsinline></video><div class="mut" id="cmsg" style="margin:8px 0">Arahkan kamera ke barcode produk...</div><div class="err" id="cerr"></div><button class="btn" onclick="stopCam();sheet=null;drawSheet()">Tutup</button></div>`;
+    sh.innerHTML=`<div class="ov" onclick="stopCam();sheet=null;render()"></div><div class="sh"><h3>Scan Barcode</h3><video id="cv" style="width:100%;border-radius:8px;background:#000" playsinline></video><div class="mut" id="cmsg" style="margin:8px 0">Arahkan kamera ke barcode produk...</div><div class="err" id="cerr"></div><button class="btn" onclick="stopCam();sheet=null;render()">Tutup</button></div>`;
     return;
   }
   if(sheet==='cart'){
@@ -278,7 +314,7 @@ function drawSheet(){
   }
   if(sheet==='close'&&SH()){
     const h=SH(),exp=h.opening_cash+cashIn(h);
-    sh.innerHTML=`<div class="ov" onclick="sheet=null;drawSheet()"></div><div class="sh"><h3>Tutup Kasir</h3><div class="tl"><span class="mut">Modal Awal</span><span>${rp(h.opening_cash)}</span></div><div class="tl"><span class="mut">Penjualan Tunai</span><span>${rp(cashIn(h))}</span></div><div class="tl"><b>Seharusnya di Laci</b><b>${rp(exp)}</b></div><input id="ac" type="number" inputmode="numeric" placeholder="Hitung uang tunai aktual di laci" oninput="calcClose()" style="margin-top:10px"><div class="tl" style="margin-top:6px"><span class="mut">Selisih</span><b id="df">-</b></div><div class="err" id="cerr2"></div><button class="btn" style="width:100%;margin-top:10px" onclick="closeShift()">Konfirmasi Tutup Kasir</button></div>`;
+    sh.innerHTML=`<div class="ov" onclick="sheet=null;render()"></div><div class="sh"><h3>Tutup Kasir</h3><div class="tl"><span class="mut">Modal Awal</span><span>${rp(h.opening_cash)}</span></div><div class="tl"><span class="mut">Penjualan Tunai</span><span>${rp(cashIn(h))}</span></div><div class="tl"><b>Seharusnya di Laci</b><b>${rp(exp)}</b></div><input id="ac" type="number" inputmode="numeric" placeholder="Hitung uang tunai aktual di laci" oninput="calcClose()" style="margin-top:10px"><div class="tl" style="margin-top:6px"><span class="mut">Selisih</span><b id="df">-</b></div><div class="err" id="cerr2"></div><button class="btn" style="width:100%;margin-top:10px" onclick="closeShift()">Konfirmasi Tutup Kasir</button></div>`;
     return;
   }
   if(sheet==='shiftdone'&&lsh){
@@ -327,7 +363,6 @@ async function exportLaporanPDF(dataTransaksi) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF();
 
-  // Header Laporan
   doc.setFontSize(16);
   doc.text(`LAPORAN PENJUALAN - ${S.shop.name.toUpperCase()}`, 14, 20);
   doc.setFontSize(10);
@@ -335,7 +370,6 @@ async function exportLaporanPDF(dataTransaksi) {
 
   const grandTotal = dataTransaksi.reduce((sum, item) => sum + item.total, 0);
 
-  // Tabel Otomatis Rapi
   doc.autoTable({
     startY: 34,
     head: [['Kode', 'Nama Produk', 'Qty', 'Total']],
@@ -353,7 +387,6 @@ async function exportLaporanPDF(dataTransaksi) {
 
   const fileName = `Laporan_POS_${rd}_${Date.now()}.pdf`;
 
-  // Simpan ke HP Android via Capacitor Filesystem jika berjalan di APK
   if(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Filesystem){
     try{
       const pdfBase64 = doc.output('datauristring').split(',')[1];
@@ -374,7 +407,6 @@ async function exportLaporanPDF(dataTransaksi) {
       alert('Gagal menyimpan PDF di HP: ' + err.message);
     }
   } else {
-    // Fallback jika dibuka lewat browser biasa
     doc.save(fileName);
   }
 }
