@@ -16,23 +16,20 @@ jobs:
   build-android:
     runs-on: ubuntu-latest
     steps:
-      - name: Download repository source (SHA-256 safe)
+            - name: Download repository source (SHA-256 safe)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           REF: ${{ github.ref_name }}
         run: |
           echo "Mengunduh $REPO pada branch/tag $REF..."
-          curl -fL -H "Authorization: Bearer $GH_TOKEN" \
+          curl -fSL -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
             "https://github.com" \
             -o repo.tar.gz
           tar -xzf repo.tar.gz --strip-components=1
           rm -f repo.tar.gz
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
+      
 
       - name: Install Java
         uses: actions/setup-java@v4
