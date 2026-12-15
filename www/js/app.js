@@ -205,4 +205,37 @@ function delP(id){S.products=S.products.filter(p=>p.id!==id);delete cart[id];del
 
 function drawRiwayat(){
   const l=[...S.sales].reverse();
-  $('v').innerHTML=`<h1>Riwayat</h1>`+(l.length?l.map(s=>`<div class="box" onclick="openId=openId==='${s.id}'?null:'${s.id}';drawRiwayat()"><div class="tl"><b>${new Date(s.ts).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})}</b><b>${rp(s.total)}</b></div><div class="mut">${s.items.reduce((a,i)=>a+i.qty,0)} item</div>${openId===s.id?`<div class="perf"></div>${s.items.map(i=>`<div class="tl"><span>${i.qty} × ${esc(i.name)}</span><span>${rp(i.qty*i.price)}</span></div>`).join('')}${s.disc?`<div class="tl"><span>Diskon</span><span>-${rp(s.disc)}</span></div>`:''}<div class="tl"><span>Dibayar</span><span>${rp(s.paid)}</span></div><div class="tl"><span>Kembalian</span><span>${rp(s.change)}</span></div><div class="tl"><span>Metode</span><span>${s.method||'Tuna
+  $('v').innerHTML=`<h1>Riwayat</h1>`+(l.length?l.map(s=>`<div class="box" onclick="openId=openId==='${s.id}'?null:'${s.id}';drawRiwayat()"><div class="tl"><b>${new Date(s.ts).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})}</b><b>${rp(s.total)}</b></div><div class="mut">${s.items.reduce((a,i)=>a+i.qty,0)} item</div>${openId===s.id?`<div class="perf"></div>${s.items.map(i=>`<div class="tl"><span>${i.qty} × ${esc(i.name)}</span><span>${rp(i.qty*i.price)}</span></div>`).join('')}${s.disc?`<div class="tl"><span>Diskon</span><span>-${rp(s.disc)}</span></div>`:''}<div class="tl"><span>Dibayar</span><span>${rp(s.paid)}</span></div><div class="tl"><span>Kembalian</span><span>${rp(s.change)}</span></div><div class="tl"><span>Metode</span><span>${s.method||'Tunai'}</span></div>${!s.shift||(SH()&&SH().id===s.shift)?`<button class="sm dng" style="margin-top:8px" onclick="event.stopPropagation();voidS('${s.id}')">${vd===s.id?'Yakin batalkan?':'Batalkan transaksi'}</button>`:'<p class="mut">Shift sudah ditutup, transaksi tidak bisa dibatalkan.</p>'}`:''}</div>`).join(''):'<p class="mut">Belum ada transaksi. Transaksi yang selesai akan muncul di sini.</p>');
+}
+
+function voidS(id){
+  if(vd!==id){vd=id;drawRiwayat();return}
+  const s=S.sales.find(x=>x.id===id);if(!s)return;
+  s.items.forEach(i=>{const p=P(i.id);if(p&&p.stock!=null)p.stock+=i.qty});
+  S.sales=S.sales.filter(x=>x.id!==id);
+  if(db)try{tx('sales','readwrite').objectStore('sales').delete(id)}catch(e){}
+  save();vd=null;openId=null;drawRiwayat();
+}
+function restore(){
+  try{const d=JSON.parse($('rs').value);if(!Array.isArray(d.products)||!Array.isArray(d.sales))throw 0;
+    S.products=d.products;S.sales=d.sales;S.shifts=d.shifts||[];S.shop=d.shop||S.shop;cart={};
+    if(db){const o=tx('sales','readwrite').objectStore('sales');o.clear();S.sales.forEach(s=>o.put(s))}
+    if(db){const o2=tx('shifts','readwrite').objectStore('shifts');o2.clear();S.shifts.forEach(h=>o2.put(h))}
+    save();saveShop();msg='Data berhasil dipulihkan.';drawLainnya();
+  }catch(e){$('rerr').textContent='Teks backup tidak valid. Pastikan seluruh teks tersalin.'}
+}
+function drawLainnya(){
+  const bak=JSON.stringify({v:1,shop:S.shop,products:S.products,sales:S.sales,shifts:S.shifts});
+  $('v').innerHTML=`<h1>Lainnya</h1><div class="box"><h2>Nama toko</h2><div class="f"><input id="sn" value="${esc(S.shop.name)}"><button onclick="S.shop.name=$('sn').value.trim()||'Toko saya';saveShop();msg='Nama toko disimpan.';drawLainnya()">Simpan nama toko</button></div></div><div class="box"><h2>Backup data</h2><p class="mut">Salin teks ini dan simpan di tempat aman, misalnya chat ke diri sendiri. Teks yang sama dipakai untuk memindahkan data ke perangkat lain.</p><textarea id="bk" readonly>${esc(bak)}</textarea><button class="sm" onclick="$('bk').select();try{navigator.clipboard.writeText($('bk').value)}catch(e){}">Salin teks backup</button></div><div class="box"><h2>Pulihkan data</h2><textarea id="rs" placeholder="Tempel teks backup di sini"></textarea><div class="err" id="rerr"></div><button class="sm dng" onclick="restore()">Pulihkan dan timpa data sekarang</button></div><p class="mut">${db?'Data tersimpan di database IndexedDB pada perangkat ini.':'Penyimpanan tidak tersedia, data hilang saat halaman ditutup.'}</p><p class="mut">${msg}</p>`;msg='';
+}
+function drawLaporan(){
+  const l=S.sales.filter(s=>dkey(s.ts)===rd),m={};
+  l.forEach(s=>s.items.forEach(i=>{m[i.name]=(m[i.name]||0)+i.qty}));
+  const top=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  $('v').innerHTML=`<h1>Laporan</h1><input type="date" value="${rd}" onchange="rd=this.value||rd;drawLaporan()" style="margin-bottom:12px"><div class="stat"><div><span class="mut">Omzet</span><b>${rp(l.reduce((a,s)=>a+s.total,0))}</b></div><div><span class="mut">Transaksi</span><b>${l.length}</b></div><div><span class="mut">Item terjual</span><b>${l.reduce((a,s)=>a+s.items.reduce((x,i)=>x+i.qty,0),0)}</b></div><div><span class="mut">Total diskon</span><b>${rp(l.reduce((a,s)=>a+(s.disc||0),0))}</b></div></div><div class="box"><h2>Terlaris</h2>${top.length?top.map(t=>`<div class="row"><span>${esc(t[0])}</span><b>${t[1]}</b></div>`).join(''):'<p class="mut">Belum ada penjualan di tanggal ini.</p>'}</div>${(()=>{const L=S.products.filter(p=>p.stock!=null&&p.stock<=5);return L.length?`<div class="box"><h2>Stok menipis</h2>${L.map(p=>`<div class="row"><span>${esc(p.name)}</span><b>${p.stock}</b></div>`).join('')}</div>`:''})()}${shiftBox()}`;
+}
+function shiftBox(){
+  const l=S.shifts.filter(h=>h.closed_at).reverse().slice(0,5);
+  return l.length?`<div class="box"><h2>Riwayat shift</h2>${l.map(h=>`<div class="row"><div><b>${esc(h.cashier)}</b><div class="mut">${new Date(h.opened_at).toLocaleString('id-ID',{dateStyle:'short',timeStyle:'short'})}</div></div><b>${diffTxt(h.difference)}</b></div>`).join('')}</div>`:'';
+}
+init();
