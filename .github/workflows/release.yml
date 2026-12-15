@@ -16,7 +16,7 @@ jobs:
   build-android:
     runs-on: ubuntu-latest
     steps:
-      - name: Download repository source (SHA-256 safe)
+            - name: Download repository source (SHA-256 safe)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -28,6 +28,7 @@ jobs:
             -o repo.tar.gz
           tar -xzf repo.tar.gz --strip-components=1
           rm -f repo.tar.gz
+
 
       - name: Setup Node
         uses: actions/setup-node@v4
