@@ -47,6 +47,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .stat div{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}
 .stat b{display:block;font-size:20px;font-weight:600}
 .err{color:var(--bad);font-size:14px;min-height:18px}
+
 /* Tambahkan di baris paling bawah style.css */
 #print-area { display: none; }
 
