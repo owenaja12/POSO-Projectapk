@@ -45,15 +45,21 @@ jobs:
             exit 1
           fi
 
-      - name: Install npm dependencies
+      - name: Install npm dependencies & Capacitor plugins
         run: |
           npm install
           npm install -D typescript
+          npm install @capacitor/filesystem @capacitor/share
 
       - name: Add Android platform
         run: |
           rm -rf android Android
           npx cap add android
+
+      - name: Tambah Izin Kamera & Galeri ke AndroidManifest
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <application|' $MANIFEST
 
       - name: Sync Capacitor
         run: npx cap sync android
@@ -62,16 +68,6 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-             - name: Install Capacitor Plugins & Sync
-     run: |
-       npm install @capacitor/filesystem @capacitor/share
-       npx cap sync android
-
-   - name: Tambah Izin Kamera & Galeri ke AndroidManifest
-     run: |
-       MANIFEST="android/app/src/main/AndroidManifest.xml"
-       sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <application|' $MANIFEST
-       
           ./gradlew assembleDebug --stacktrace
 
       - name: Upload debug APK artifact
