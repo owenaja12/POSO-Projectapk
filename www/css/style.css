@@ -15,7 +15,7 @@ button{font:inherit;cursor:pointer;color:var(--tx);background:var(--card);border
 button:disabled{opacity:.45;cursor:not-allowed}
 .btn{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:600;width:100%;padding:14px}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
-.p{text-align:left;padding:12px;display:flex;flex-direction:column;gap:4px;min-height:86px;position:relative}
+.p{text-align:left;padding:12px;display:flex;flex-direction:column;gap:4px;min-height:86px;position:relative;min-width:0}
 .p b{font-weight:500}
 .p .pr{color:var(--ac);font-weight:600}
 .p .bd{position:absolute;top:8px;right:8px;background:var(--ac);color:var(--on);border-radius:99px;min-width:24px;height:24px;display:grid;place-items:center;font-size:13px;font-weight:600;padding:0 6px}
@@ -26,17 +26,21 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sm{padding:6px 10px;font-size:14px}
 .dng{color:var(--bad);border-color:var(--bad)}
-.nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
-.nav button{flex:1;border:0;border-radius:0;background:none;padding:14px 4px;color:var(--mut);font-weight:500}
-.nav button.on{color:var(--ac);box-shadow:inset 0 3px 0 var(--ac)}
-#bar{position:fixed;left:12px;right:12px;bottom:calc(58px + env(safe-area-inset-bottom,0px));max-width:616px;margin:0 auto;z-index:4}
+
+/* Navigasi Bawah Default (Portrait / HP) */
+#nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px);z-index:20}
+#nav button{flex:1;border:0;border-radius:0;background:none;padding:14px 4px;color:var(--mut);font-weight:500}
+#nav button.on{color:var(--ac);box-shadow:inset 0 3px 0 var(--ac)}
+#nav .nav-brand,#nav button svg{display:none}
+
+#bar{position:fixed;left:12px;right:12px;bottom:calc(58px + env(safe-area-inset-bottom,0px));max-width:616px;margin:0 auto;z-index:15}
 #bar button{width:100%;display:flex;justify-content:space-between;background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:600;padding:14px 16px}
-#sheet{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end}
+#sheet{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end}
 #sheet[hidden]{display:none}
 .back{position:absolute;inset:0;background:rgba(0,0,0,.5)}
 .pan{position:relative;background:var(--card);width:100%;max-width:640px;margin:0 auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:90%;overflow-y:auto}
 .perf{border-top:2px dashed var(--bd);margin:12px 0}
-.tl{display:flex;justify-content:space-between;padding:3px 0}
+.tl{display:flex;justify-content:space-between;align-items:center;padding:3px 0}
 .tl.t{font-size:22px;font-weight:600}
 .q{display:flex;align-items:center;gap:8px}
 .q button{width:34px;height:34px;padding:0}
@@ -48,25 +52,143 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .stat b{display:block;font-size:20px;font-weight:600}
 .err{color:var(--bad);font-size:14px;min-height:18px}
 
-/* Tambahkan di baris paling bawah style.css */
-#print-area { display: none; }
-
-@media print {
-  body > *:not(#print-area) { display: none !important; }
-  #print-area {
-    display: block !important;
-    width: 100%;
-    max-width: 58mm; /* Pas untuk kertas thermal 58mm, tetap rapi di 80mm */
-    margin: 0;
-    padding: 0;
-    font-family: monospace;
-    font-size: 12px;
-    line-height: 1.35;
-    color: #000;
-    background: #fff;
+/* =========================================================
+   TAMPILAN DESKTOP & LANDSCAPE (>= 768px)
+   ========================================================= */
+@media (min-width: 768px) {
+  body {
+    padding-left: 250px;
   }
-  .st-c { text-align: center; }
-  .st-b { font-weight: bold; }
-  .st-line { border-top: 1px dashed #000; margin: 6px 0; }
-  .st-row { display: flex; justify-content: space-between; gap: 6px; }
+
+  main#v {
+    max-width: 1200px;
+    padding: 24px 32px 110px;
+  }
+
+  /* Sidebar Kiri Penuh */
+  #nav {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    width: 250px;
+    height: 100vh;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    padding: 0 12px 16px;
+    background: var(--card);
+    border-top: 0;
+    border-right: 1px solid var(--bd);
+    gap: 4px;
+    overflow-y: auto;
+  }
+
+  #nav .nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 12px 18px;
+    margin: 0 -12px 10px;
+    border-bottom: 1px solid var(--bd);
+  }
+
+  #nav .nav-ico {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--ok);
+    color: var(--ac);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  #nav .nav-txt {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  #nav .nav-txt b {
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #nav .nav-txt span {
+    font-size: 12px;
+    color: var(--mut);
+  }
+
+  #nav button {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    text-align: left;
+    padding: 12px 18px;
+    border-radius: 999px;
+    font-size: 15px;
+    color: var(--mut);
+  }
+
+  #nav button svg {
+    display: block;
+    flex-shrink: 0;
+  }
+
+  #nav button:hover {
+    background: rgba(127, 127, 127, 0.08);
+    color: var(--tx);
+  }
+
+  #nav button.on {
+    background: var(--ok);
+    color: var(--ac);
+    font-weight: 600;
+    box-shadow: none;
+  }
+
+  /* Grid Produk 4 Kolom di Desktop */
+  #grid.grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .stat {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  /* Bilah Keranjang Melayang */
+  #bar {
+    left: auto;
+    right: 32px;
+    bottom: 24px;
+    width: 380px;
+    max-width: none;
+    margin: 0;
+  }
+
+  #bar button {
+    border-radius: 16px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+  }
+
+  /* Modal Keranjang & Struk di Tengah */
+  #sheet {
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .pan {
+    max-width: 500px;
+    border-radius: 20px;
+    padding: 22px;
+    max-height: 88vh;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  }
 }
