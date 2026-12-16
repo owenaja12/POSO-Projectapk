@@ -1,36 +1,21 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kasir</title>
-<meta name="claude:search" content="Aplikasi kasir (point of sale) sederhana untuk warung, kafe, atau toko kecil. Kelola produk, kategori, dan stok, pilih metode bayar (tunai, QRIS, transfer), masukkan ke keranjang, hitung diskon dan kembalian, scan barcode (scanner fisik atau kamera), buka dan tutup shift dengan hitung selisih kas, lihat riwayat transaksi dan laporan harian. Data tersimpan di database perangkat, bisa di-backup dan dipulihkan. Mirip aplikasi POS atau kasir UMKM.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="css/style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Kasir</title>
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
-<main id="v"></main>
-<div id="bar"></div>
-<div id="sheet" hidden></div>
-<nav class="nav" id="nav"></nav>
-<script>
-(function(){
-  function show(t){var v=document.getElementById('v');if(v)v.innerHTML='<pre style="margin:16px;padding:12px;white-space:pre-wrap;word-break:break-word;border:1px solid #c55;border-radius:10px;color:#fbb">'+String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</pre>'}
-  window.addEventListener('error',function(e){
-    var t=e.target;
-    if(t&&t!==window&&t.src){show('Gagal memuat file: '+t.src.split('/').slice(-2).join('/')+'\nPastikan file itu ada di folder www/js dan namanya benar.');return}
-    var n=document.getElementById('nav');
-    if(n&&n.children.length)return;
-    show('Terjadi error saat aplikasi dibuka:\n'+e.message+'\n('+String(e.filename||'').split('/').pop()+':'+e.lineno+')\n\nBiasanya file JavaScript terpotong saat diunggah. Unggah ulang file JavaScript di folder www/js (app.js, struk.js, qris.js).');
-  },true);
-})();
-</script>
-<script src="js/app.js"></script>
-<script src="js/struk.js"></script>
-<script src="js/qrcode.min.js"></script>
-<script src="js/jsqr.min.js"></script>
-<script src="js/qris.js"></script>
-<div id="print-area"></div>
-  
+  <main id="v"></main>
+  <div id="bar"></div>
+  <div id="sheet" hidden></div>
+  <nav class="nav" id="nav"></nav>
+
+  <script src="js/qrcode.min.js"></script>
+  <script src="js/jsqr.min.js"></script>
+  <script src="js/struk.js?v=3"></script>
+  <script src="js/qris.js?v=3"></script>
+  <script src="js/app.js?v=3"></script>
 </body>
 </html>
