@@ -85,41 +85,6 @@ function closeShift(){
   putShift(h);lsh=h;cart={};sheet='shiftdone';render();
 }
 
-/* ===== Fitur Struk (Cetak Thermal & WhatsApp) ===== */
-function printReceipt(s){
-  if(!s)return;
-  const tgl=new Date(s.ts).toLocaleString('id-ID',{dateStyle:'short',timeStyle:'short'});
-  const kasir=s.cashier||'Kasir';
-  $('print-area').innerHTML=`
-    <div class="st-c st-b" style="font-size:14px">${esc(S.shop.name)}</div>
-    <div class="st-c">${tgl}</div>
-    <div class="st-c">Kasir: ${esc(kasir)}</div>
-    <div class="st-line"></div>
-    ${s.items.map(i=>`<div>${esc(i.name)}</div><div class="st-row"><span>${i.qty} x ${rp(i.price)}</span><span>${rp(i.qty*i.price)}</span></div>`).join('')}
-    <div class="st-line"></div>
-    <div class="st-row"><span>Subtotal</span><span>${rp(s.sub)}</span></div>
-    ${s.disc?`<div class="st-row"><span>Diskon</span><span>-${rp(s.disc)}</span></div>`:''}
-    <div class="st-row st-b"><span>TOTAL</span><span>${rp(s.total)}</span></div>
-    <div class="st-row"><span>Bayar (${esc(s.method)})</span><span>${rp(s.paid)}</span></div>
-    <div class="st-row"><span>Kembali</span><span>${rp(s.change)}</span></div>
-    <div class="st-line"></div>
-    <div class="st-c">Terima kasih atas kunjungan Anda</div>
-  `;
-  window.print();
-}
-
-function waReceipt(s){
-  if(!s)return;
-  const tgl=new Date(s.ts).toLocaleString('id-ID',{dateStyle:'short',timeStyle:'short'});
-  let txt=`*${S.shop.name}*\n${tgl}\n------------------------\n`;
-  s.items.forEach(i=>{
-    txt+=`${i.name}\n${i.qty} x ${rp(i.price)} = ${rp(i.qty*i.price)}\n`;
-  });
-  txt+=`------------------------\n`;
-  if(s.disc)txt+=`Subtotal: ${rp(s.sub)}\nDiskon: -${rp(s.disc)}\n`;
-  txt+=`*TOTAL: ${rp(s.total)}*\nBayar (${s.method}): ${rp(s.paid)}\nKembali: ${rp(s.change)}\n\nTerima kasih!`;
-  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
-}
 
 function render(){
   $('nav').innerHTML=[['kasir','Kasir'],['produk','Produk'],['riwayat','Riwayat'],['laporan','Laporan'],['lainnya','Lainnya']].map(t=>`<button class="${tab===t[0]?'on':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('');
@@ -155,6 +120,8 @@ function drawSheet(){
   const el=$('sheet');
   if(!sheet){el.hidden=true;el.innerHTML='';bar();return}
   el.hidden=false;
+  if(sheet==='struk'){el.innerHTML=strukSheetHtml();return}
+  if(sheet==='qris'){el.innerHTML=qrisSheetHtml();return}
   if(sheet==='close'){
     const h=SH();if(!h){sheet=null;return drawSheet()}
     el.innerHTML=`<div class="back" onclick="closeS()"></div><div class="pan"><h2>Tutup kasir</h2><div class="tl"><span>Modal awal</span><span>${rp(h.opening_cash)}</span></div><div class="tl"><span>Penjualan tunai</span><span>${rp(cashIn(h))}</span></div><div class="tl t"><span>Seharusnya</span><span>${rp(h.opening_cash+cashIn(h))}</span></div><div class="perf"></div><input id="ac" type="number" inputmode="numeric" min="0" placeholder="Uang tunai di laci (Rp)" oninput="calcClose()"><div class="tl t"><span>Selisih</span><span id="df">-</span></div><div class="err" id="cerr2"></div><button class="btn" onclick="closeShift()">Tutup kasir</button></div>`;return}
@@ -162,7 +129,7 @@ function drawSheet(){
     const h=lsh;
     el.innerHTML=`<div class="back" onclick="closeS()"></div><div class="pan"><h2>Kasir ditutup</h2><div class="mut">${esc(h.cashier)}</div><div class="big">${diffTxt(h.difference)}</div><div class="tl"><span>Seharusnya</span><span>${rp(h.expected_cash)}</span></div><div class="tl"><span>Uang di laci</span><span>${rp(h.actual_cash)}</span></div><br><button class="btn" onclick="closeS()">Selesai</button></div>`;return}
   if(sheet==='done'){
-    el.innerHTML=`<div class="back" onclick="closeS()"></div><div class="pan"><h2>Transaksi berhasil</h2><div class="mut">${esc(S.shop.name)} · ${last.method}</div><div class="mut">Kembalian</div><div class="big">${rp(last.change)}</div><div class="perf"></div><div class="tl"><span>Total</span><span>${rp(last.total)}</span></div><div class="tl"><span>Dibayar</span><span>${rp(last.paid)}</span></div><br><div class="f2"><button onclick="printReceipt(last)">Cetak Struk</button><button onclick="waReceipt(last)">Kirim WA</button></div><br><button class="btn" onclick="closeS()">Transaksi baru</button></div>`;return}
+    el.innerHTML=`<div class="back" onclick="closeS()"></div><div class="pan"><h2>Transaksi berhasil</h2><div class="mut">${esc(S.shop.name)} · ${last.method}</div><div class="mut">Kembalian</div><div class="big">${rp(last.change)}</div><div class="perf"></div><div class="tl"><span>Total</span><span>${rp(last.total)}</span></div><div class="tl"><span>Dibayar</span><span>${rp(last.paid)}</span></div><br><button style="width:100%" onclick="showStruk(last.id)">Struk: lihat, cetak, bagikan</button><br><button class="btn" onclick="closeS()">Transaksi baru</button></div>`;return}
   const its=items();
   if(!its.length){sheet=null;return drawSheet()}
   el.innerHTML=`<div class="back" onclick="closeS()"></div><div class="pan"><h2>Pesanan</h2>`+
@@ -176,7 +143,7 @@ function drawSheet(){
   <div class="chips" id="mt"></div><div id="cash"><input id="pi" type="number" inputmode="numeric" min="0" placeholder="Uang diterima" value="${esc(paid)}" oninput="paid=this.value;calc()">
   <div class="chips"><button class="sm" onclick="setPaid(total())">Uang pas</button><button class="sm" onclick="setPaid(20000)">20rb</button><button class="sm" onclick="setPaid(50000)">50rb</button><button class="sm" onclick="setPaid(100000)">100rb</button></div>
   </div><div class="tl t"><span>Kembalian</span><span id="chg"></span></div><br>
-  <button class="btn" id="payb" onclick="pay()">Selesaikan pembayaran</button></div>`;
+  <button class="btn" id="payb" onclick="typeof payClick==='function'?payClick():pay()">Selesaikan pembayaran</button></div>`;
   calc();bar();
 }
 function calc(){
@@ -184,6 +151,7 @@ function calc(){
   $('sub').textContent=rp(sub());$('dsc').textContent='-'+rp(dAmt());$('tot').textContent=rp(t);
   $('chg').textContent=method!=='Tunai'?rp(0):paid===''?'-':c>=0?rp(c):'Kurang '+rp(-c);
   $('payb').disabled=pd<t;
+  if(typeof qrisLabel==='function')$('payb').textContent=qrisLabel();
   $('mt').innerHTML=['Tunai','QRIS','Transfer'].map(m=>`<button class="sm ${m===method?'on':''}" onclick="method='${m}';calc()">${m}</button>`).join('');$('cash').hidden=method!=='Tunai';
 }
 function setPaid(n){paid=String(n);$('pi').value=paid;calc()}
@@ -217,7 +185,7 @@ function delP(id){S.products=S.products.filter(p=>p.id!==id);delete cart[id];del
 
 function drawRiwayat(){
   const l=[...S.sales].reverse();
-  $('v').innerHTML=`<h1>Riwayat</h1>`+(l.length?l.map(s=>`<div class="box" onclick="openId=openId==='${s.id}'?null:'${s.id}';drawRiwayat()"><div class="tl"><b>${new Date(s.ts).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})}</b><b>${rp(s.total)}</b></div><div class="mut">${s.items.reduce((a,i)=>a+i.qty,0)} item</div>${openId===s.id?`<div class="perf"></div>${s.items.map(i=>`<div class="tl"><span>${i.qty} × ${esc(i.name)}</span><span>${rp(i.qty*i.price)}</span></div>`).join('')}${s.disc?`<div class="tl"><span>Diskon</span><span>-${rp(s.disc)}</span></div>`:''}<div class="tl"><span>Dibayar</span><span>${rp(s.paid)}</span></div><div class="tl"><span>Kembalian</span><span>${rp(s.change)}</span></div><div class="tl"><span>Metode</span><span>${s.method||'Tunai'}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button class="sm" onclick="event.stopPropagation();printReceipt(S.sales.find(x=>x.id==='${s.id}'))">Cetak Struk</button><button class="sm" onclick="event.stopPropagation();waReceipt(S.sales.find(x=>x.id==='${s.id}'))">Kirim WA</button>${!s.shift||(SH()&&SH().id===s.shift)?`<button class="sm dng" onclick="event.stopPropagation();voidS('${s.id}')">${vd===s.id?'Yakin batalkan?':'Batalkan'}</button>`:''}</div>${!s.shift||(SH()&&SH().id===s.shift)?'':'<p class="mut" style="margin-top:6px">Shift sudah ditutup, transaksi tidak bisa dibatalkan.</p>'}`:''}</div>`).join(''):'<p class="mut">Belum ada transaksi. Transaksi yang selesai akan muncul di sini.</p>');
+  $('v').innerHTML=`<h1>Riwayat</h1>`+(l.length?l.map(s=>`<div class="box" onclick="openId=openId==='${s.id}'?null:'${s.id}';drawRiwayat()"><div class="tl"><b>${new Date(s.ts).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})}</b><b>${rp(s.total)}</b></div><div class="mut">${s.items.reduce((a,i)=>a+i.qty,0)} item</div>${openId===s.id?`<div class="perf"></div>${s.items.map(i=>`<div class="tl"><span>${i.qty} × ${esc(i.name)}</span><span>${rp(i.qty*i.price)}</span></div>`).join('')}${s.disc?`<div class="tl"><span>Diskon</span><span>-${rp(s.disc)}</span></div>`:''}<div class="tl"><span>Dibayar</span><span>${rp(s.paid)}</span></div><div class="tl"><span>Kembalian</span><span>${rp(s.change)}</span></div><div class="tl"><span>Metode</span><span>${s.method||'Tunai'}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button class="sm" onclick="event.stopPropagation();showStruk('${s.id}')">Struk</button>${!s.shift||(SH()&&SH().id===s.shift)?`<button class="sm dng" onclick="event.stopPropagation();voidS('${s.id}')">${vd===s.id?'Yakin batalkan?':'Batalkan'}</button>`:''}</div>${!s.shift||(SH()&&SH().id===s.shift)?'':'<p class="mut" style="margin-top:6px">Shift sudah ditutup, transaksi tidak bisa dibatalkan.</p>'}`:''}</div>`).join(''):'<p class="mut">Belum ada transaksi. Transaksi yang selesai akan muncul di sini.</p>');
 }
 
 function voidS(id){
@@ -238,7 +206,7 @@ function restore(){
 }
 function drawLainnya(){
   const bak=JSON.stringify({v:1,shop:S.shop,products:S.products,sales:S.sales,shifts:S.shifts});
-  $('v').innerHTML=`<h1>Lainnya</h1><div class="box"><h2>Nama toko</h2><div class="f"><input id="sn" value="${esc(S.shop.name)}"><button onclick="S.shop.name=$('sn').value.trim()||'Toko saya';saveShop();msg='Nama toko disimpan.';drawLainnya()">Simpan nama toko</button></div></div><div class="box"><h2>Backup data</h2><p class="mut">Salin teks ini dan simpan di tempat aman, misalnya chat ke diri sendiri. Teks yang sama dipakai untuk memindahkan data ke perangkat lain.</p><textarea id="bk" readonly>${esc(bak)}</textarea><button class="sm" onclick="$('bk').select();try{navigator.clipboard.writeText($('bk').value)}catch(e){}">Salin teks backup</button></div><div class="box"><h2>Pulihkan data</h2><textarea id="rs" placeholder="Tempel teks backup di sini"></textarea><div class="err" id="rerr"></div><button class="sm dng" onclick="restore()">Pulihkan dan timpa data sekarang</button></div><p class="mut">${db?'Data tersimpan di database IndexedDB pada perangkat ini.':'Penyimpanan tidak tersedia, data hilang saat halaman ditutup.'}</p><p class="mut">${msg}</p>`;msg='';
+  $('v').innerHTML=`<h1>Lainnya</h1><div class="box"><h2>Nama toko</h2><div class="f"><input id="sn" value="${esc(S.shop.name)}"><button onclick="S.shop.name=$('sn').value.trim()||'Toko saya';saveShop();msg='Nama toko disimpan.';drawLainnya()">Simpan nama toko</button></div></div>${typeof strukSettingsHtml==='function'?strukSettingsHtml():''}${typeof qrisSettingsHtml==='function'?qrisSettingsHtml():''}<div class="box"><h2>Backup data</h2><p class="mut">Salin teks ini dan simpan di tempat aman, misalnya chat ke diri sendiri. Teks yang sama dipakai untuk memindahkan data ke perangkat lain.</p><textarea id="bk" readonly>${esc(bak)}</textarea><button class="sm" onclick="$('bk').select();try{navigator.clipboard.writeText($('bk').value)}catch(e){}">Salin teks backup</button></div><div class="box"><h2>Pulihkan data</h2><textarea id="rs" placeholder="Tempel teks backup di sini"></textarea><div class="err" id="rerr"></div><button class="sm dng" onclick="restore()">Pulihkan dan timpa data sekarang</button></div><p class="mut">${db?'Data tersimpan di database IndexedDB pada perangkat ini.':'Penyimpanan tidak tersedia, data hilang saat halaman ditutup.'}</p><p class="mut">${msg}</p>`;msg='';
 }
 function drawLaporan(){
   const l=S.sales.filter(s=>dkey(s.ts)===rd),m={};
