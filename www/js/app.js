@@ -6,6 +6,137 @@ const all=s=>new Promise(r=>{try{const q=tx(s).objectStore(s).getAll();q.onsucce
 function save(){if(!db)return;try{const o=tx('products','readwrite').objectStore('products');o.clear();S.products.forEach(p=>o.put(p))}catch(e){}}
 function putSale(s){if(db)try{tx('sales','readwrite').objectStore('sales').put(s)}catch(e){}}
 function saveShop(){if(db)try{tx('meta','readwrite').objectStore('meta').put(S.shop,'shop')}catch(e){}}
+
+/* ===== State Navigasi, Transaksi, & Laporan ===== */
+const $=id=>document.getElementById(id);
+const rp=n=>'Rp'+Number(n).toLocaleString('id-ID');
+const esc=s=>String(s).replace(/[\x26<>"']/g,c=>({'\x26':'\x26amp;','<':'\x26lt;','>':'\x26gt;','"':'\x26quot;',"'":'\x26#39;'}[c]));
+const dkey=t=>new Date(t).toLocaleDateString('sv');
+let tab='kasir',q='',cat='',CS=[],method='Tunai',vd=null,msg='',cart={},dType='rp',dVal='',paid='',sheet=null,last=null,edit=null,del=null,openId=null;
+let rd=dkey(Date.now()),repMode='day'; // 'day' | '7d' | 'month'
+const P=id=>S.products.find(p=>p.id===id);
+
+/* ===== 1. KEAMANAN PIN 4 DIGIT & BACKUP KEY ===== */
+let unlocked=false,pinBuf='',pinErr='',pinResetMode=false;
+const genBackupKey=()=>'KSR-'+Math.random().toString(36).substring(2,6).toUpperCase()+'-'+Math.floor(1000+Math.random()*9000);
+
+function drawLockScreen(){
+  const root=document.body;
+  let ov=$('lock-ov');
+  if(!ov){
+    ov=document.createElement('div');
+    ov.id='lock-ov';
+    ov.style.cssText='position:fixed;inset:0;z-index:9999;background:var(--bg);color:var(--tx);display:flex;align-items:center;justify-content:center;padding:20px';
+    root.appendChild(ov);
+  }
+  if(pinResetMode){
+    ov.innerHTML=`<div class="box" style="width:100%;max-width:360px;text-align:center;padding:24px 20px">
+      <h2>Reset PIN</h2>
+      <p class="mut">Masukkan Backup Key yang diberikan saat pembuatan PIN.</p>
+      <div class="f" style="margin-top:12px">
+        <input id="bkey-in" placeholder="Contoh: KSR-ABCD-1234" style="text-align:center;text-transform:uppercase;letter-spacing:1px">
+        <input id="newpin-in" type="password" inputmode="numeric" maxlength="4" placeholder="PIN Baru (4 digit angka)" style="text-align:center;letter-spacing:6px">
+        <div class="err">${esc(pinErr)}</div>
+        <button class="btn" onclick="verifyBackupKey()">Simpan PIN Baru</button>
+        <button class="sm" onclick="pinResetMode=false;pinErr='';drawLockScreen()">Kembali ke PIN</button>
+      </div>
+    </div>`;
+    return;
+  }
+  const dots=[0,1,2,3].map(i=>`<span style="width:14px;height:14px;border-radius:50%;border:2px solid var(--ac);background:${i<pinBuf.length?'var(--ac)':'transparent'};display:inline-block"></span>`).join('');
+  const keys=['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(k=>`<button type="button" onclick="tapPin('${k}')" style="height:56px;font-size:20px;font-weight:600;border-radius:14px">${k}</button>`).join('');
+  ov.innerHTML=`<div style="width:100%;max-width:320px;text-align:center">
+    <div style="width:52px;height:52px;border-radius:50%;background:var(--ok);color:var(--ac);display:grid;place-items:center;margin:0 auto 12px">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    </div>
+    <h2 style="margin-bottom:4px">${esc(S.shop.name)}</h2>
+    <p class="mut" style="margin-top:0">Masukkan 4 digit PIN kasir</p>
+    <div style="display:flex;justify-content:center;gap:14px;margin:18px 0">${dots}</div>
+    <div class="err" style="margin-bottom:10px">${esc(pinErr)}</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">${keys}</div>
+    <button type="button" class="sm" onclick="pinResetMode=true;pinErr='';drawLockScreen()" style="margin-top:18px;border:0;background:none;color:var(--mut);text-decoration:underline">Lupa PIN? Gunakan Backup Key</button>
+  </div>`;
+}
+function tapPin(k){
+  pinErr='';
+  if(k==='C'){pinBuf='';drawLockScreen();return}
+  if(k==='⌫'){pinBuf=pinBuf.slice(0,-1);drawLockScreen();return}
+  if(pinBuf.length>=4)return;
+  pinBuf+=k;
+  if(pinBuf.length===4){
+    if(pinBuf===String(S.shop.pin)){
+      unlocked=true;pinBuf='';
+      const ov=$('lock-ov');if(ov)ov.remove();
+      render();
+      return;
+    }else{
+      pinErr='PIN salah. Coba lagi.';
+      pinBuf='';
+    }
+  }
+  drawLockScreen();
+}
+function verifyBackupKey(){
+  const bk=($('bkey-in').value||'').trim().toUpperCase();
+  const np=($('newpin-in').value||'').trim();
+  if(!bk||bk!==String(S.shop.backupKey||'').toUpperCase()){pinErr='Backup Key tidak cocok.';drawLockScreen();return}
+  if(!/^\d{4}$/.test(np)){pinErr='PIN baru harus 4 digit angka.';drawLockScreen();return}
+  S.shop.pin=np;
+  saveShop();
+  unlocked=true;pinResetMode=false;pinBuf='';pinErr='';
+  const ov=$('lock-ov');if(ov)ov.remove();
+  msg='PIN berhasil diperbarui.';
+  render();
+}
+function lockNow(){
+  if(!S.shop.pin)return;
+  unlocked=false;pinBuf='';pinErr='';pinResetMode=false;
+  drawLockScreen();
+}
+
+/* ===== 2. KONFIRMASI KELUAR DARI APK / BROWSER ===== */
+function initExitGuard(){
+  // Guard saat menutup tab browser
+  window.addEventListener('beforeunload',e=>{
+    if(Object.keys(cart).length>0||SH()){
+      e.preventDefault();e.returnValue='';
+    }
+  });
+  // Guard tombol Back HP (Capacitor APK)
+  try{
+    const C=window.Capacitor;
+    const AppPlug=(C&&C.Plugins&&C.Plugins.App)||(C&&C.registerPlugin&&C.registerPlugin('App'));
+    if(AppPlug&&AppPlug.addListener){
+      AppPlug.addListener('backButton',()=>{
+        if($('lock-ov'))return; // Jangan keluar saat terkunci PIN
+        if(sheet){closeS();return}
+        if(tab!=='kasir'){go('kasir');return}
+        sheet='exit';drawSheet();
+      });
+    }
+  }catch(e){}
+  // Fallback tombol Back di WebView / Browser mobile
+  try{
+    history.pushState({posGuard:1},'');
+    window.addEventListener('popstate',()=>{
+      history.pushState({posGuard:1},'');
+      if($('lock-ov'))return;
+      if(sheet){closeS();return}
+      if(tab!=='kasir'){go('kasir');return}
+      sheet='exit';drawSheet();
+    });
+  }catch(e){}
+}
+function doExitApk(){
+  try{
+    const C=window.Capacitor;
+    const AppPlug=(C&&C.Plugins&&C.Plugins.App)||(C&&C.registerPlugin&&C.registerPlugin('App'));
+    if(AppPlug&&AppPlug.exitApp){AppPlug.exitApp();return}
+  }catch(e){}
+  window.close();
+  sheet=null;drawSheet();
+}
+
 async function init(){
   try{
     db=await new Promise((ok,no)=>{const r=indexedDB.open('kasir',2);r.onupgradeneeded=()=>{const d=r.result,n=d.objectStoreNames;if(!n.contains('products'))d.createObjectStore('products',{keyPath:'id'});if(!n.contains('sales'))d.createObjectStore('sales',{keyPath:'id'});if(!n.contains('meta'))d.createObjectStore('meta');if(!n.contains('shifts'))d.createObjectStore('shifts',{keyPath:'id'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
@@ -15,14 +146,10 @@ async function init(){
       if(old){S.products=old.products||[];S.sales=old.sales||[]}else S.products=seed();
       saveShop();save();S.sales.forEach(putSale)}
   }catch(e){db=null;if(!S.products.length)S.products=seed()}
+  initExitGuard();
+  if(S.shop.pin&&!unlocked){drawLockScreen();return}
   render();
 }
-const $=id=>document.getElementById(id);
-const rp=n=>'Rp'+Number(n).toLocaleString('id-ID');
-const esc=s=>String(s).replace(/[\x26<>"']/g,c=>({'\x26':'\x26amp;','<':'\x26lt;','>':'\x26gt;','"':'\x26quot;',"'":'\x26#39;'}[c]));
-const dkey=t=>new Date(t).toLocaleDateString('sv');
-let tab='kasir',q='',cat='',CS=[],method='Tunai',vd=null,msg='',cart={},dType='rp',dVal='',paid='',sheet=null,last=null,edit=null,del=null,openId=null,rd=dkey(Date.now());
-const P=id=>S.products.find(p=>p.id===id);
 
 /* ===== Gambar produk: dipotong persegi (center-crop), 320x320 JPEG ===== */
 let pend=null;
@@ -85,18 +212,17 @@ function closeShift(){
   putShift(h);lsh=h;cart={};sheet='shiftdone';render();
 }
 
-
 const NAV_ICONS = {
   kasir: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>',
   produk: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
   riwayat: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
   laporan: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
-  lainnya: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
+  pengaturan: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
 };
 
 function render(){
   const brandHtml = `<div class="nav-brand"><div class="nav-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div><div class="nav-txt"><b>${esc(S.shop.name)}</b><span>POS Offline</span></div></div>`;
-  const navBtns = [['kasir','Kasir'],['produk','Produk'],['riwayat','Riwayat'],['laporan','Laporan'],['lainnya','Lainnya']].map(t=>`<button class="${tab===t[0]?'on':''}" onclick="go('${t[0]}')">${NAV_ICONS[t[0]]}<span>${t[1]}</span></button>`).join('');
+  const navBtns = [['kasir','Kasir'],['produk','Produk'],['riwayat','Riwayat'],['laporan','Laporan'],['pengaturan','Pengaturan']].map(t=>`<button class="${tab===t[0]?'on':''}" onclick="go('${t[0]}')">${NAV_ICONS[t[0]]||''}<span>${t[1]}</span></button>`).join('');
   $('nav').innerHTML = brandHtml + navBtns;
 
   const v=$('v');
@@ -108,7 +234,7 @@ function render(){
   else if(tab==='produk')drawProduk();
   else if(tab==='riwayat')drawRiwayat();
   else if(tab==='laporan')drawLaporan();
-  else drawLainnya();
+  else drawPengaturan();
   bar();drawSheet();
 }
 
@@ -132,6 +258,10 @@ function drawSheet(){
   const el=$('sheet');
   if(!sheet){el.hidden=true;el.innerHTML='';bar();return}
   el.hidden=false;
+  if(sheet==='exit'){
+    el.innerHTML=`<div class="back" onclick="closeS()"></div><div class="pan"><h2>Keluar dari aplikasi?</h2><p class="mut">Pastikan transaksi yang sedang berjalan sudah selesai.${Object.keys(cart).length?'<br><b style="color:var(--bad)">Masih ada item di keranjang yang belum dibayar.</b>':''}</p><div class="f2" style="margin-top:14px"><button onclick="closeS()">Batal</button><button class="btn dng" style="background:var(--bad);border-color:var(--bad)" onclick="doExitApk()">Ya, Keluar</button></div></div>`;
+    return;
+  }
   if(sheet==='struk'){el.innerHTML=strukSheetHtml();return}
   if(sheet==='qris'){el.innerHTML=qrisSheetHtml();return}
   if(sheet==='close'){
@@ -168,11 +298,21 @@ function calc(){
 }
 function setPaid(n){paid=String(n);$('pi').value=paid;calc()}
 function closeS(){sheet=null;drawSheet();render()}
+function nextOrderNo(){
+  const today = dkey(Date.now());
+  if(S.shop.ordDate !== today){
+    S.shop.ordDate = today;
+    S.shop.ordSeq = 0;
+  }
+  S.shop.ordSeq = (S.shop.ordSeq || 0) + 1;
+  saveShop();
+  return '#' + String(S.shop.ordSeq).padStart(3, '0'); // Hasil: #001, #002, dst.
+}
 function pay(){
   const its=items(),t=total();
   const pd=method==='Tunai'?(+paid||0):t;if(!its.length||pd<t)return;
   const h=SH();
-  const s={id:uid(),ts:Date.now(),shift:h?h.id:null,cashier:h?h.cashier:'Kasir',items:its,sub:sub(),disc:dAmt(),total:t,paid:pd,change:pd-t,method};
+  const s={id:uid(),no:nextOrderNo(),ts:Date.now(),shift:h?h.id:null,cashier:h?h.cashier:'Kasir',items:its,sub:sub(),disc:dAmt(),total:t,paid:pd,change:pd-t,method};
   S.sales.push(s);putSale(s);
   its.forEach(i=>{const p=P(i.id);if(p&&p.stock!=null)p.stock=Math.max(0,p.stock-i.qty)});
   save();last=s;cart={};dVal='';paid='';method='Tunai';sheet='done';render();
@@ -213,18 +353,143 @@ function restore(){
     S.products=d.products;S.sales=d.sales;S.shifts=d.shifts||[];S.shop=d.shop||S.shop;cart={};
     if(db){const o=tx('sales','readwrite').objectStore('sales');o.clear();S.sales.forEach(s=>o.put(s))}
     if(db){const o2=tx('shifts','readwrite').objectStore('shifts');o2.clear();S.shifts.forEach(h=>o2.put(h))}
-    save();saveShop();msg='Data berhasil dipulihkan.';drawLainnya();
+    save();saveShop();msg='Data berhasil dipulihkan.';drawPengaturan();
   }catch(e){$('rerr').textContent='Teks backup tidak valid. Pastikan seluruh teks tersalin.'}
 }
-function drawLainnya(){
+
+/* ===== PENGATURAN (TERMASUK KEAMANAN PIN 4 DIGIT) ===== */
+function savePinSet(){
+  const p=($('pin-in').value||'').trim();
+  if(!/^\d{4}$/.test(p)){$('pinerr').textContent='PIN harus berupa 4 digit angka.';return}
+  S.shop.pin=p;
+  if(!S.shop.backupKey)S.shop.backupKey=genBackupKey();
+  unlocked=true;
+  saveShop();
+  msg='PIN 4 digit diaktifkan. Simpan Backup Key di tempat aman!';
+  drawPengaturan();
+}
+function disablePinSet(){
+  delete S.shop.pin;
+  delete S.shop.backupKey;
+  saveShop();
+  msg='Keamanan PIN dinonaktifkan.';
+  drawPengaturan();
+}
+function regenBackupKey(){
+  S.shop.backupKey=genBackupKey();
+  saveShop();
+  msg='Backup Key baru dibuat.';
+  drawPengaturan();
+}
+
+function drawPengaturan(){
   const bak=JSON.stringify({v:1,shop:S.shop,products:S.products,sales:S.sales,shifts:S.shifts});
-  $('v').innerHTML=`<h1>Lainnya</h1><div class="box"><h2>Nama toko</h2><div class="f"><input id="sn" value="${esc(S.shop.name)}"><button onclick="S.shop.name=$('sn').value.trim()||'Toko saya';saveShop();msg='Nama toko disimpan.';drawLainnya()">Simpan nama toko</button></div></div>${typeof strukSettingsHtml==='function'?strukSettingsHtml():''}${typeof qrisSettingsHtml==='function'?qrisSettingsHtml():''}<div class="box"><h2>Backup data</h2><p class="mut">Salin teks ini dan simpan di tempat aman, misalnya chat ke diri sendiri. Teks yang sama dipakai untuk memindahkan data ke perangkat lain.</p><textarea id="bk" readonly>${esc(bak)}</textarea><button class="sm" onclick="$('bk').select();try{navigator.clipboard.writeText($('bk').value)}catch(e){}">Salin teks backup</button></div><div class="box"><h2>Pulihkan data</h2><textarea id="rs" placeholder="Tempel teks backup di sini"></textarea><div class="err" id="rerr"></div><button class="sm dng" onclick="restore()">Pulihkan dan timpa data sekarang</button></div><p class="mut">${db?'Data tersimpan di database IndexedDB pada perangkat ini.':'Penyimpanan tidak tersedia, data hilang saat halaman ditutup.'}</p><p class="mut">${msg}</p>`;msg='';
+  const hasPin=!!S.shop.pin;
+  const pinBox=`<div class="box"><h2>Keamanan PIN (4 Digit)</h2>
+    ${hasPin?`
+      <p class="mut">Status: <b style="color:var(--ac)">Aktif</b></p>
+      <div style="background:var(--bg);border:1px dashed var(--bd);border-radius:10px;padding:10px 12px;margin:8px 0">
+        <div class="mut" style="font-size:12px">Backup Key (simpan jika lupa PIN):</div>
+        <div class="tl" style="margin-top:4px"><b style="letter-spacing:1px">${esc(S.shop.backupKey||'')}</b><button class="sm" onclick="try{navigator.clipboard.writeText('${esc(S.shop.backupKey||'')}');alert('Backup Key disalin')}catch(e){}">Salin</button></div>
+      </div>
+      <div class="f2" style="margin-top:8px">
+        <button onclick="lockNow()">Kunci Sekarang</button>
+        <button class="dng" onclick="disablePinSet()">Nonaktifkan PIN</button>
+      </div>
+      <button class="sm" style="margin-top:8px;width:100%" onclick="regenBackupKey()">Buat ulang Backup Key</button>
+    `:`
+      <p class="mut">Kunci aplikasi kasir dengan PIN 4 digit angka. Sistem akan membuatkan Backup Key otomatis untuk pemulihan jika lupa PIN.</p>
+      <div class="f">
+        <input id="pin-in" type="password" inputmode="numeric" maxlength="4" placeholder="Masukkan 4 digit PIN baru" style="letter-spacing:4px">
+        <div class="err" id="pinerr"></div>
+        <button onclick="savePinSet()">Aktifkan PIN 4 Digit</button>
+      </div>
+    `}
+  </div>`;
+
+  $('v').innerHTML=`<h1>Pengaturan</h1>
+    <div class="box"><h2>Nama toko</h2><div class="f"><input id="sn" value="${esc(S.shop.name)}"><button onclick="S.shop.name=$('sn').value.trim()||'Toko saya';saveShop();msg='Nama toko disimpan.';drawPengaturan()">Simpan nama toko</button></div></div>
+    ${pinBox}
+    ${typeof strukSettingsHtml==='function'?strukSettingsHtml():''}
+    ${typeof qrisSettingsHtml==='function'?qrisSettingsHtml():''}
+    <div class="box"><h2>Backup data</h2><p class="mut">Salin teks ini dan simpan di tempat aman, misalnya chat ke diri sendiri. Teks yang sama dipakai untuk memindahkan data ke perangkat lain.</p><textarea id="bk" readonly>${esc(bak)}</textarea><button class="sm" onclick="$('bk').select();try{navigator.clipboard.writeText($('bk').value)}catch(e){}">Salin teks backup</button></div>
+    <div class="box"><h2>Pulihkan data</h2><textarea id="rs" placeholder="Tempel teks backup di sini"></textarea><div class="err" id="rerr"></div><button class="sm dng" onclick="restore()">Pulihkan dan timpa data sekarang</button></div>
+    <p class="mut">${db?'Data tersimpan di database IndexedDB pada perangkat ini.':'Penyimpanan tidak tersedia, data hilang saat halaman ditutup.'}</p>
+    <p class="mut">${msg}</p>`;msg='';
+}
+
+/* ===== 3. LAPORAN LENGKAP TAPI SIMPEL ===== */
+function getFilteredSales(){
+  if(repMode==='day')return S.sales.filter(s=>dkey(s.ts)===rd);
+  if(repMode==='7d'){
+    const end=new Date(rd+'T23:59:59').getTime();
+    const start=end-6*86400000;
+    return S.sales.filter(s=>s.ts>=start&&s.ts<=end);
+  }
+  const ym=rd.slice(0,7); // YYYY-MM
+  return S.sales.filter(s=>dkey(s.ts).startsWith(ym));
+}
+function exportLaporanCsv(){
+  const l=getFilteredSales();
+  if(!l.length){alert('Tidak ada data transaksi pada periode ini.');return}
+  const rows=[['No Struk','Waktu','Kasir','Metode','Subtotal','Diskon','Total','Item']];
+  l.forEach(s=>{
+    const itStr=s.items.map(i=>i.qty+'x '+i.name).join('; ');
+    rows.push([
+      s.no || String(s.id).slice(-6).toUpperCase(),
+      new Date(s.ts).toLocaleString('id-ID'),
+      s.cashier||'Kasir',
+      s.method||'Tunai',
+      s.sub!=null?s.sub:s.total+(s.disc||0),
+      s.disc||0,
+      s.total,
+      '"'+itStr.replace(/"/g,'""')+'"'
+    ]);
+  });
+  const csv=rows.map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='laporan-'+repMode+'-'+rd+'.csv';
+  document.body.appendChild(a);a.click();a.remove();
 }
 function drawLaporan(){
-  const l=S.sales.filter(s=>dkey(s.ts)===rd),m={};
-  l.forEach(s=>s.items.forEach(i=>{m[i.name]=(m[i.name]||0)+i.qty}));
+  const l=getFilteredSales(),m={},byMethod={Tunai:0,QRIS:0,Transfer:0};
+  let omzet=0,discTot=0,itemTot=0;
+  l.forEach(s=>{
+    omzet+=s.total;
+    discTot+=(s.disc||0);
+    const md=s.method||'Tunai';
+    byMethod[md]=(byMethod[md]||0)+s.total;
+    s.items.forEach(i=>{
+      m[i.name]=(m[i.name]||0)+i.qty;
+      itemTot+=i.qty;
+    });
+  });
   const top=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,5);
-  $('v').innerHTML=`<h1>Laporan</h1><input type="date" value="${rd}" onchange="rd=this.value||rd;drawLaporan()" style="margin-bottom:12px"><div class="stat"><div><span class="mut">Omzet</span><b>${rp(l.reduce((a,s)=>a+s.total,0))}</b></div><div><span class="mut">Transaksi</span><b>${l.length}</b></div><div><span class="mut">Item terjual</span><b>${l.reduce((a,s)=>a+s.items.reduce((x,i)=>x+i.qty,0),0)}</b></div><div><span class="mut">Total diskon</span><b>${rp(l.reduce((a,s)=>a+(s.disc||0),0))}</b></div></div><div class="box"><h2>Terlaris</h2>${top.length?top.map(t=>`<div class="row"><span>${esc(t[0])}</span><b>${t[1]}</b></div>`).join(''):'<p class="mut">Belum ada penjualan di tanggal ini.</p>'}</div>${(()=>{const L=S.products.filter(p=>p.stock!=null&&p.stock<=5);return L.length?`<div class="box"><h2>Stok menipis</h2>${L.map(p=>`<div class="row"><span>${esc(p.name)}</span><b>${p.stock}</b></div>`).join('')}</div>`:''})()}${shiftBox()}`;
+  const avg=l.length?Math.round(omzet/l.length):0;
+
+  $('v').innerHTML=`<div class="tl" style="margin-bottom:8px"><h1 style="margin:0">Laporan</h1><button class="sm" onclick="exportLaporanCsv()">Ekspor CSV</button></div>
+    <div class="chips">
+      <button class="sm ${repMode==='day'?'on':''}" onclick="repMode='day';drawLaporan()">Harian</button>
+      <button class="sm ${repMode==='7d'?'on':''}" onclick="repMode='7d';drawLaporan()">7 Hari</button>
+      <button class="sm ${repMode==='month'?'on':''}" onclick="repMode='month';drawLaporan()">Bulanan</button>
+    </div>
+    <input type="date" value="${rd}" onchange="rd=this.value||rd;drawLaporan()" style="margin-bottom:12px">
+    <div class="stat">
+      <div><span class="mut">Omzet</span><b>${rp(omzet)}</b></div>
+      <div><span class="mut">Transaksi</span><b>${l.length}</b></div>
+      <div><span class="mut">Rata-rata</span><b>${rp(avg)}</b></div>
+      <div><span class="mut">Item terjual</span><b>${itemTot}</b></div>
+    </div>
+    <div class="box"><h2>Metode Pembayaran</h2>
+      <div class="row"><span>Tunai</span><b>${rp(byMethod.Tunai||0)}</b></div>
+      <div class="row"><span>QRIS</span><b>${rp(byMethod.QRIS||0)}</b></div>
+      <div class="row"><span>Transfer</span><b>${rp(byMethod.Transfer||0)}</b></div>
+      ${discTot?`<div class="row"><span class="mut">Total diskon diberikan</span><span style="color:var(--bad)">-${rp(discTot)}</span></div>`:''}
+    </div>
+    <div class="box"><h2>Produk Terlaris</h2>${top.length?top.map((t,idx)=>`<div class="row"><span>${idx+1}. ${esc(t[0])}</span><b>${t[1]} terjual</b></div>`).join(''):'<p class="mut">Belum ada penjualan di periode ini.</p>'}</div>
+    ${(()=>{const L=S.products.filter(p=>p.stock!=null&&p.stock<=5);return L.length?`<div class="box"><h2>Stok Menipis</h2>${L.map(p=>`<div class="row"><span>${esc(p.name)}</span><b style="color:var(--bad)">Sisa ${p.stock}</b></div>`).join('')}</div>`:''})()}
+    ${shiftBox()}`;
 }
 function shiftBox(){
   const l=S.shifts.filter(h=>h.closed_at).reverse().slice(0,5);
