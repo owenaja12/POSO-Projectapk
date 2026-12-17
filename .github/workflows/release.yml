@@ -104,8 +104,9 @@ jobs:
           files: android/app/build/outputs/apk/debug/app-debug.apk
           name: OWEN POS ${{ github.ref_name }}
           body: |
-            OWEN POS ${{ github.ref_name }} brings the SQLite-backed data store while preserving the existing cashier features.
+            OWEN POS ${{ github.ref_name }} adds the About & Support page while preserving the SQLite-backed data store and existing cashier features.
 
             - Migrates existing IndexedDB and localStorage data on first launch.
             - Keeps checkout, stock changes, and receipt numbering atomic.
+            - Adds application details, developer support links, theme selection, and optional QRIS support.
             - Includes the Android APK.

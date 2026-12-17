@@ -1,3 +1,4 @@
 /node_modules/
 /www/assets/sql-wasm.wasm
+/www/js/app-meta.js
 /www/js/sqlite-init.js

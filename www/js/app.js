@@ -316,12 +316,13 @@ const NAV_ICONS = {
   produk: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
   riwayat: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
   laporan: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
-  pengaturan: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
+  pengaturan: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  tentang: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>'
 };
 
 function render(){
   const brandHtml = `<div class="nav-brand"><div class="nav-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div><div class="nav-txt"><b>${esc(S.shop.name)}</b><span>POS Offline</span></div></div>`;
-  const navBtns = [['kasir','Kasir'],['produk','Produk'],['riwayat','Riwayat'],['laporan','Laporan'],['pengaturan','Pengaturan']].map(t=>`<button class="${tab===t[0]?'on':''}" onclick="go('${t[0]}')">${NAV_ICONS[t[0]]||''}<span>${t[1]}</span></button>`).join('');
+  const navBtns = [['kasir','Kasir'],['produk','Produk'],['riwayat','Riwayat'],['laporan','Laporan'],['pengaturan','Pengaturan'],['tentang','Tentang']].map(t=>`<button class="${tab===t[0]?'on':''}" aria-label="${t[1]}" ${tab===t[0]?'aria-current="page"':''} onclick="go('${t[0]}')">${NAV_ICONS[t[0]]||''}<span>${t[1]}</span></button>`).join('');
   $('nav').innerHTML = brandHtml + navBtns;
 
   const v=$('v');
@@ -333,7 +334,8 @@ function render(){
   else if(tab==='produk')drawProduk();
   else if(tab==='riwayat')drawRiwayat();
   else if(tab==='laporan')drawLaporan();
-  else drawPengaturan();
+  else if(tab==='pengaturan')drawPengaturan();
+  else if(tab==='tentang')drawAbout();
   bar();drawSheet();
 }
 
@@ -363,6 +365,7 @@ function drawSheet(){
   }
   if(sheet==='struk'){el.innerHTML=strukSheetHtml();return}
   if(sheet==='qris'){el.innerHTML=qrisSheetHtml();return}
+  if(sheet==='support-qris'){el.innerHTML=supportQrisSheetHtml();$('support-qris-dialog').focus();return}
   if(sheet==='close'){
     const h=SH();if(!h){sheet=null;return drawSheet()}
     el.innerHTML=`<div class="back" onclick="closeS()"></div><div class="pan"><h2>Tutup kasir</h2><div class="tl"><span>Modal awal</span><span>${rp(h.opening_cash)}</span></div><div class="tl"><span>Penjualan tunai</span><span>${rp(cashIn(h))}</span></div><div class="tl t"><span>Seharusnya</span><span>${rp(h.opening_cash+cashIn(h))}</span></div><div class="perf"></div><input id="ac" type="number" inputmode="numeric" min="0" placeholder="Uang tunai di laci (Rp)" oninput="calcClose()"><div class="tl t"><span>Selisih</span><span id="df">-</span></div><div class="err" id="cerr2"></div><button class="btn" onclick="closeShift()">Tutup kasir</button></div>`;return}

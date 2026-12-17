@@ -71,6 +71,12 @@ The Android app stores products, sales, shop settings, and shifts in a local SQL
 
 Build the web assets before syncing Capacitor so the SQLite runtime and its WebAssembly file are included in the app.
 
+## About & Support
+
+The About screen reads its version and third-party package license details from project metadata during `npm run build`. The repository does not currently declare an application license or publish a privacy policy, so the screen reports the missing license and does not show a policy link.
+
+To enable the optional developer-support QRIS section, place the real QRIS image at `www/assets/support-qris.png`, `.jpg`, `.jpeg`, or `.webp`, then rebuild and sync. The build only configures the image when its file signature is valid; otherwise the support section is omitted. If the configured image cannot load, the section is hidden. No QR/payment code is generated or verified by the app.
+
 ## GitHub publication
 
 Create a public repository named `owen-pos`, then push this project. Do not commit signing keys, passwords, API tokens, or local Android SDK paths.

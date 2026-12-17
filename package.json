@@ -1,6 +1,6 @@
 {
   "name": "owen-pos",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "OWEN POS Android application powered by Capacitor",
   "scripts": {
