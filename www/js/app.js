@@ -576,9 +576,10 @@ function getFilteredSales(){
   const ym=rd.slice(0,7); // YYYY-MM
   return S.sales.filter(s=>dkey(s.ts).startsWith(ym));
 }
-function exportLaporanCsv(){
+async function exportLaporanCsv(){
   const l=getFilteredSales();
   if(!l.length){alert('Tidak ada data transaksi pada periode ini.');return}
+  const q=v=>{v=String(v==null?'':v);return /[",\n\r;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const rows=[['No Struk','Waktu','Kasir','Metode','Subtotal','Diskon','Total','Item']];
   l.forEach(s=>{
     const itStr=s.items.map(i=>i.qty+'x '+i.name).join('; ');
@@ -590,14 +591,32 @@ function exportLaporanCsv(){
       s.sub!=null?s.sub:s.total+(s.disc||0),
       s.disc||0,
       s.total,
-      '"'+itStr.replace(/"/g,'""')+'"'
+      itStr
     ]);
   });
-  const csv=rows.map(r=>r.join(',')).join('\n');
+  // BOM supaya Excel membaca UTF-8 dengan benar
+  const csv='\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n');
+  const name='laporan-'+repMode+'-'+rd+'.csv';
+  // APK (Capacitor/WebView): <a download> + blob URL tidak jalan, tulis file lewat Filesystem lalu buka menu Share
+  try{
+    const FS=stPlug('Filesystem'),SH=stPlug('Share');
+    if(FS&&SH&&stNative()){
+      const r=await FS.writeFile({path:name,data:csv,directory:'CACHE',encoding:'utf8'});
+      await SH.share({title:name,files:[r.uri],dialogTitle:'Simpan atau bagikan laporan CSV'});
+      return;
+    }
+  }catch(e){
+    // Pengguna menutup menu Share = bukan error
+    if(e&&/cancel/i.test(String(e.message||e)))return;
+    alert('Gagal menyimpan CSV: '+(e&&e.message||e));
+    return;
+  }
+  // Browser biasa
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
-  a.download='laporan-'+repMode+'-'+rd+'.csv';
+  a.download=name;
   document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 function drawLaporan(){
   const l=getFilteredSales(),m={},byMethod={Tunai:0,QRIS:0,Transfer:0};
