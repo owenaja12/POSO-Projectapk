@@ -58,10 +58,16 @@ jobs:
           npm install @capacitor/filesystem @capacitor/share @capacitor/camera
           npm install @e-is/capacitor-bluetooth-serial || echo "::warning::Plugin printer Bluetooth gagal dipasang. Fitur cetak Bluetooth tidak tersedia."
 
+      - name: Build web assets and SQLite runtime
+        run: npm run build
+
       - name: Add Android platform
         run: |
           rm -rf android Android
           npx cap add android
+
+      - name: Set Android app version
+        run: node scripts/set-android-version.mjs android/app/build.gradle
 
       - name: Tambah Izin Kamera & Galeri ke AndroidManifest
         run: |
@@ -96,4 +102,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: android/app/build/outputs/apk/debug/app-debug.apk
-          generate_release_notes: true
+          name: OWEN POS ${{ github.ref_name }}
+          body: |
+            OWEN POS ${{ github.ref_name }} brings the SQLite-backed data store while preserving the existing cashier features.
+
+            - Migrates existing IndexedDB and localStorage data on first launch.
+            - Keeps checkout, stock changes, and receipt numbering atomic.
+            - Includes the Android APK.

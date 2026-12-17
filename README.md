@@ -1,20 +1,21 @@
 # OWEN POS — Capacitor Android
 
-This project wraps the existing OWEN POS HTML/CSS/JavaScript app with Capacitor.
-The web application is organized cleanly under `www/` (`index.html`, `css/style.css`, `js/app.js`, and `assets/`) without changing its business logic.
+This project wraps the existing OWEN POS HTML/CSS/JavaScript app with Capacitor. The app uses SQLite for local persistence without changing its cashier features.
 
 ## Project structure
 
 ```text
 POSO-Projectapk/
 ├── android/                  # Proyek Android Capacitor
-├── www/                      # Aplikasi HTML/CSS/JS
+├── www/                      # Aplikasi HTML/CSS/JS and built SQLite runtime
 │   ├── index.html
 │   ├── css/
 │   │   └── style.css
 │   ├── js/
 │   │   └── app.js
 │   └── assets/
+├── src/sqlite.js             # SQLite initialization
+├── scripts/build.mjs         # Bundles SQLite web runtime and copies WebAssembly
 ├── capacitor.config.ts
 ├── package.json
 ├── package-lock.json
@@ -30,7 +31,7 @@ POSO-Projectapk/
 
 - App name: `OWEN POS`
 - Application ID: `id.web.owenaja.pos`
-- Initial version: `1.0.0` (versionCode will be configured in the Android project)
+- Current version: `1.0.2` (Android version code is generated from the package version)
 
 Do not change the Application ID after publishing the first APK. Android uses it to identify app updates.
 
@@ -45,6 +46,7 @@ Do not change the Application ID after publishing the first APK. Android uses it
 
 ```bash
 npm install
+npm run build
 npx cap add android
 npx cap sync android
 npx cap open android
@@ -57,6 +59,7 @@ In Android Studio, wait for Gradle sync, select a device, then press Run.
 Edit files under `www/`, then run:
 
 ```bash
+npm run build
 npx cap sync android
 ```
 
@@ -64,9 +67,9 @@ Then rebuild/run from Android Studio.
 
 ## Data safety warning
 
-The current app uses IndexedDB database `kasir` (version 2). This first wrapper deliberately keeps that storage implementation unchanged. Do not clear app data, uninstall the app, or change the WebView storage origin while testing with real transactions. Make a backup from the app's **Lainnya → Backup data** screen before installing test builds.
+The Android app stores products, sales, shop settings, and shifts in a local SQLite database. On first launch, existing IndexedDB data is imported into SQLite and left in place until you verify the migration. The browser build uses the same SQLite API, backed by the browser's storage layer. Do not clear app data, uninstall the app, or change the WebView storage origin while testing with real transactions. Make a backup from the app's **Pengaturan → Backup data** screen before installing test builds.
 
-The current source also has known persistence/transaction integrity issues from the static audit. Treat this as a development build, not a production-ready cashier system, until those issues are fixed and tested.
+Build the web assets before syncing Capacitor so the SQLite runtime and its WebAssembly file are included in the app.
 
 ## GitHub publication
 
