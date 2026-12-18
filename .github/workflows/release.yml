@@ -42,6 +42,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: 'gradle'
 
       - name: Verify project structure
         run: |
@@ -128,10 +129,11 @@ jobs:
           rm -f release-key.jks "$ALIGNED_APK"
 
           echo "signedReleaseFile=$SIGNED_APK" >> $GITHUB_OUTPUT
+
       - name: Upload Signed Release APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: owen-pos-release-apk
+          name: POSo-release-apk
           path: ${{ steps.sign_app.outputs.signedReleaseFile }}
           if-no-files-found: error
 
@@ -140,9 +142,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: ${{ steps.sign_app.outputs.signedReleaseFile }}
-          name: OWEN POS ${{ github.ref_name }}
+          name: POSo ${{ github.ref_name }}
           body: |
-            OWEN POS ${{ github.ref_name }} adds the About & Support page while preserving the SQLite-backed data store and existing cashier features.
+            POSo ${{ github.ref_name }} adds the About & Support page while preserving the SQLite-backed data store and existing cashier features.
 
             - Migrates existing IndexedDB and localStorage data on first launch.
             - Keeps checkout, stock changes, and receipt numbering atomic.
