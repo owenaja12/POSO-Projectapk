@@ -92,14 +92,42 @@ jobs:
 
       - name: Sign Release APK
         id: sign_app
-        uses: r0adkll/sign-android-release@v1
-        with:
-          releaseDirectory: android/app/build/outputs/apk/release
-          signingKeyBase64: ${{ secrets.KEYSTORE_BASE64 }}
-          alias: ${{ secrets.KEY_ALIAS }}
-          keyStorePassword: ${{ secrets.KEYSTORE_PASSWORD }}
-          keyPassword: ${{ secrets.KEY_PASSWORD }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          # Decode keystore (bersihkan spasi/enter tidak sengaja)
+          echo "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > release-key.jks
+          ls -lh release-key.jks
 
+          # Cari versi build-tools terbaru di server
+          BUILD_TOOLS=$(ls $ANDROID_HOME/build-tools | sort -V | tail -n 1)
+          ZIPALIGN="$ANDROID_HOME/build-tools/$BUILD_TOOLS/zipalign"
+          APKSIGNER="$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner"
+
+          UNSIGNED_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          ALIGNED_APK="android/app/build/outputs/apk/release/app-release-aligned.apk"
+          SIGNED_APK="android/app/build/outputs/apk/release/POSo.apk"
+
+          # 1. Zipalign
+          "$ZIPALIGN" -v -p 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+
+          # 2. Sign dengan apksigner
+          "$APKSIGNER" sign \
+            --ks release-key.jks \
+            --ks-pass "pass:$KEYSTORE_PASSWORD" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --key-pass "pass:$KEY_PASSWORD" \
+            --out "$SIGNED_APK" \
+            "$ALIGNED_APK"
+
+          # 3. Verifikasi & bersihkan keystore
+          "$APKSIGNER" verify "$SIGNED_APK"
+          rm -f release-key.jks "$ALIGNED_APK"
+
+          echo "signedReleaseFile=$SIGNED_APK" >> $GITHUB_OUTPUT
       - name: Upload Signed Release APK artifact
         uses: actions/upload-artifact@v4
         with:
