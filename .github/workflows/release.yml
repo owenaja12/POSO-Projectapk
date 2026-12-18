@@ -90,9 +90,27 @@ jobs:
             ./gradlew assembleRelease --stacktrace
           fi
 
+      - name: Rename Unsigned APK
+        run: |
+          mv android/app/build/outputs/apk/release/app-release-unsigned.apk android/app/build/outputs/apk/release/POSo-unsigned.apk
 
+      - name: Upload Unsigned Release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: POSo-release-unsigned-apk
+          path: android/app/build/outputs/apk/release/POSo-unsigned.apk
+          if-no-files-found: error
+
+      - name: Create GitHub Release on version tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: android/app/build/outputs/apk/release/POSo-unsigned.apk
+          name: POSo ${{ github.ref_name }}
+          body: |
+            POSo ${{ github.ref_name }} adds the About & Support page while preserving the SQLite-backed data store and existing cashier features.
 
             - Migrates existing IndexedDB and localStorage data on first launch.
             - Keeps checkout, stock changes, and receipt numbering atomic.
             - Adds application details, developer support links, theme selection, and optional QRIS support.
-            - Includes the signed Release Android APK.
+            - Includes the unsigned Release Android APK.
