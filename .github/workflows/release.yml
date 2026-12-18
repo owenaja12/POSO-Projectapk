@@ -90,6 +90,13 @@ jobs:
             ./gradlew assembleRelease --stacktrace
           fi
 
+      - name: Cari versi Android Build Tools
+        id: build_tools
+        run: |
+          VERSION=$(ls $ANDROID_HOME/build-tools | sort -V | tail -n 1)
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "Menggunakan Build Tools versi: $VERSION"
+
       - name: Sign Release APK
         id: sign_app
         uses: r0adkll/sign-android-release@v1
@@ -99,13 +106,7 @@ jobs:
           alias: ${{ secrets.KEY_ALIAS }}
           keyStorePassword: ${{ secrets.KEYSTORE_PASSWORD }}
           keyPassword: ${{ secrets.KEY_PASSWORD }}
-
-      - name: Upload Signed Release APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: owen-pos-release-apk
-          path: ${{ steps.sign_app.outputs.signedReleaseFile }}
-          if-no-files-found: error
+          buildToolsVersion: ${{ steps.build_tools.outputs.version }}
 
       - name: Create GitHub Release on version tag
         if: startsWith(github.ref, 'refs/tags/v')
