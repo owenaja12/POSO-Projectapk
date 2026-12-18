@@ -77,31 +77,41 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Build debug APK
+      - name: Build Release APK (Unsigned)
         run: |
           cd android
           chmod +x gradlew
-          if ! ./gradlew assembleDebug --stacktrace; then
+          if ! ./gradlew assembleRelease --stacktrace; then
             echo "::warning::Build gagal. Mencoba lagi tanpa plugin printer Bluetooth..."
             cd ..
             npm uninstall @e-is/capacitor-bluetooth-serial
             npx cap sync android
             cd android
-            ./gradlew assembleDebug --stacktrace
+            ./gradlew assembleRelease --stacktrace
           fi
 
-      - name: Upload debug APK artifact
+      - name: Sign Release APK
+        id: sign_app
+        uses: r0adkll/sign-android-release@v1
+        with:
+          releaseDirectory: android/app/build/outputs/apk/release
+          signingKeyBase64: ${{ secrets.KEYSTORE_BASE64 }}
+          alias: ${{ secrets.KEY_ALIAS }}
+          keyStorePassword: ${{ secrets.KEYSTORE_PASSWORD }}
+          keyPassword: ${{ secrets.KEY_PASSWORD }}
+
+      - name: Upload Signed Release APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: owen-pos-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: owen-pos-release-apk
+          path: ${{ steps.sign_app.outputs.signedReleaseFile }}
           if-no-files-found: error
 
       - name: Create GitHub Release on version tag
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          files: ${{ steps.sign_app.outputs.signedReleaseFile }}
           name: OWEN POS ${{ github.ref_name }}
           body: |
             OWEN POS ${{ github.ref_name }} adds the About & Support page while preserving the SQLite-backed data store and existing cashier features.
@@ -109,4 +119,4 @@ jobs:
             - Migrates existing IndexedDB and localStorage data on first launch.
             - Keeps checkout, stock changes, and receipt numbering atomic.
             - Adds application details, developer support links, theme selection, and optional QRIS support.
-            - Includes the Android APK.
+            - Includes the signed Release Android APK.
